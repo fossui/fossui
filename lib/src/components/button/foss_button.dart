@@ -93,7 +93,7 @@ enum FossButtonSize {
 /// FossButton(
 ///   onPressed: () => save(),
 ///   loading: isSaving,
-///   leading: const Icon(LucideIcons.check),
+///   leading: const Icon(checkIcon),
 ///   child: const Text('Save'),
 /// );
 /// ```
@@ -139,7 +139,7 @@ class FossButton extends StatefulWidget {
   /// FossButton.icon(
   ///   onPressed: share,
   ///   semanticLabel: 'Share',
-  ///   icon: const Icon(LucideIcons.share),
+  ///   icon: const Icon(shareIcon),
   /// );
   /// ```
   const FossButton.icon({

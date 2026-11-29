@@ -85,6 +85,10 @@ class FossTab<T> {
 /// selection. Each [FossTab] in [tabs] carries its label, optional icon and
 /// panel, and an enabled flag; only the active tab's panel renders.
 ///
+/// A horizontal panel sizes to its content, capped at the height left under a
+/// bounded parent, so a scrollable panel such as a `ListView` works inside a
+/// fixed-height box. A vertical panel fills the height beside the strip.
+///
 /// [variant] picks the look and [orientation] the axis. Colors, type, and the
 /// indicator slide come from `context.fossTheme`; pass a [FossTabsStyle] to
 /// [style] for a one-off.
@@ -316,7 +320,12 @@ class _FossTabsState<T> extends State<FossTabs<T>> {
     final children = <Widget>[strip];
     if (active?.content case final content?) {
       final panel = Semantics(role: SemanticsRole.tabPanel, child: content);
-      children.add(_horizontal ? panel : Expanded(child: panel));
+      // A loose fit keeps a short panel content-sized while capping a
+      // scrollable one to the height left under a bounded parent. Under an
+      // unbounded parent the cap lifts and the panel sizes to its content.
+      children.add(
+        _horizontal ? Flexible(child: panel) : Expanded(child: panel),
+      );
     }
 
     return _horizontal

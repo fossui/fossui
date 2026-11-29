@@ -77,7 +77,7 @@ enum FossToggleSize {
 /// ```dart
 /// FossToggle(
 ///   pressed: isBold,
-///   leading: const Icon(LucideIcons.bold),
+///   leading: const Icon(boldIcon),
 ///   semanticLabel: 'Bold',
 ///   onPressedChanged: (on) => setState(() => isBold = on),
 ///   child: const Text('Bold'),

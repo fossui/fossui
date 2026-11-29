@@ -76,7 +76,7 @@ enum FossListTileVariant {
 ///
 /// ```dart
 /// FossListTile(
-///   leading: const Icon(LucideIcons.bell),
+///   leading: const Icon(bellIcon),
 ///   title: const Text('Notifications'),
 ///   subtitle: const Text('Push and email'),
 ///   trailing: FossSwitch(

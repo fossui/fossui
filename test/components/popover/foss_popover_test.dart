@@ -392,6 +392,21 @@ void main() {
       expect(find.byKey(contentKey), findsNothing);
     });
 
+    testWidgets('leaves the surface readable by assistive tech', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        host(popover(modal: true, builder: (_) => const Text('Inside'))),
+      );
+      await tester.tap(find.byKey(triggerKey));
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel('Inside'), findsOneWidget);
+      expect(find.byType(BlockSemantics), findsNothing);
+      handle.dispose();
+    });
+
     testWidgets('non-modal draws no scrim', (tester) async {
       await tester.pumpWidget(host(popover()));
       await tester.tap(find.byKey(triggerKey));
@@ -437,6 +452,102 @@ void main() {
       await tester.pumpAndSettle();
       expect(node.hasFocus, isFalse);
     });
+  });
+
+  group('trigger keyboard', () {
+    // A navigator-backed app root: its route supplies the focus scope Tab
+    // traverses, and the app installs the Tab and activation shortcuts.
+    Widget app(Widget child) => FossTheme(
+      data: FossThemeData.light,
+      child: WidgetsApp(
+        color: const Color(0xFFFFFFFF),
+        pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+          settings: settings,
+          pageBuilder: (context, _, _) => builder(context),
+        ),
+        home: Center(child: child),
+      ),
+    );
+
+    Widget row(Widget trigger) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FossButton(onPressed: () {}, child: const Text('Before')),
+        trigger,
+        FossButton(onPressed: () {}, child: const Text('After')),
+      ],
+    );
+
+    FocusNode focusOf(WidgetTester tester, Finder finder) =>
+        Focus.of(tester.element(finder));
+
+    testWidgets('a button trigger is one Tab stop and takes focus back', (
+      tester,
+    ) async {
+      final controller = FossPopoverController();
+      await tester.pumpWidget(
+        app(
+          row(
+            FossPopover(
+              controller: controller,
+              builder: (_) => content(),
+              child: FossButton(
+                onPressed: controller.toggle,
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final button = focusOf(tester, find.text('Open'));
+      final after = focusOf(tester, find.text('After'));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(button.hasPrimaryFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(controller.isOpen, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(controller.isOpen, isFalse);
+      expect(button.hasPrimaryFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(after.hasPrimaryFocus, isTrue);
+    });
+
+    for (final (name, key) in [
+      ('Enter', LogicalKeyboardKey.enter),
+      ('Space', LogicalKeyboardKey.space),
+    ]) {
+      testWidgets('a bare trigger is one Tab stop that opens on $name', (
+        tester,
+      ) async {
+        await tester.pumpWidget(app(row(popover())));
+        await tester.pump();
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final trigger = focusOf(tester, find.byKey(triggerKey));
+        expect(trigger.hasPrimaryFocus, isTrue);
+
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+        expect(find.byKey(contentKey), findsOneWidget);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        expect(find.byKey(contentKey), findsNothing);
+        expect(trigger.hasPrimaryFocus, isTrue);
+      });
+    }
   });
 
   group('accessibility', () {

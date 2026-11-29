@@ -257,6 +257,60 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    /// The page numbers on screen, in row order.
+    List<String> shown(WidgetTester tester) => tester
+        .widgetList<Text>(find.byType(Text))
+        .map((t) => t.data ?? '')
+        .toList();
+
+    for (final (width, expected) in [
+      (350.0, ['4', '5', '6', '7']),
+      (320.0, ['4', '5', '6', '7']),
+      (160.0, ['5']),
+    ]) {
+      testWidgets('below seven slots keeps a plain run at $width', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          host(
+            FossPagination(page: 5, pageCount: 10, onPageChanged: (_) {}),
+            width: width,
+          ),
+        );
+
+        expect(tester.takeException(), isNull);
+        expect(shown(tester), expected);
+        expect(_more(), findsNothing);
+        expect(_control(_previous), findsOneWidget);
+        expect(_control(_next), findsOneWidget);
+      });
+    }
+
+    testWidgets('the plain run shifts inward at an end', (tester) async {
+      await tester.pumpWidget(
+        host(
+          FossPagination(page: 10, pageCount: 10, onPageChanged: (_) {}),
+          width: 320,
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(shown(tester), ['7', '8', '9', '10']);
+    });
+
+    testWidgets('fits a phone at a 2.0 text scale', (tester) async {
+      await tester.pumpWidget(
+        host(
+          FossPagination(page: 500, pageCount: 999, onPageChanged: (_) {}),
+          width: 390,
+          textScale: 2,
+        ),
+      );
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('500'), findsOneWidget);
+    });
+
     testWidgets('survives a 2.0 text scale', (tester) async {
       await tester.pumpWidget(
         host(

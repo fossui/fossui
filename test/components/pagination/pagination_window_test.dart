@@ -170,4 +170,24 @@ void main() {
       }
     });
   });
+
+  group('pageRun', () {
+    const cases = <(int, int, int, List<int>)>[
+      (10, 5, 3, [4, 5, 6]),
+      (10, 5, 4, [4, 5, 6, 7]),
+      (10, 1, 3, [1, 2, 3]),
+      (10, 10, 3, [8, 9, 10]),
+      (10, 5, 1, [5]),
+      (2, 2, 4, [1, 2]),
+    ];
+
+    for (final (pageCount, page, length, expected) in cases) {
+      test('$length around page $page of $pageCount', () {
+        expect(
+          pageRun(page: page, pageCount: pageCount, length: length),
+          expected,
+        );
+      });
+    }
+  });
 }

@@ -45,3 +45,20 @@ List<int?> pageWindow({
     pageCount,
   ];
 }
+
+/// A consecutive run of at most [length] pages holding [page], shifted inward
+/// at either end, for a row too narrow to hold the boundary pages and ellipses.
+///
+/// ```dart
+/// pageRun(page: 5, pageCount: 10, length: 3);
+/// // [4, 5, 6]
+/// ```
+List<int> pageRun({
+  required int page,
+  required int pageCount,
+  required int length,
+}) {
+  final count = math.min(length, pageCount);
+  final start = (page - (count - 1) ~/ 2).clamp(1, pageCount - count + 1);
+  return [for (var i = start; i < start + count; i++) i];
+}

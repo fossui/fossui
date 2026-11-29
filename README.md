@@ -2,7 +2,7 @@
 
 <img src="assets/logo.png" alt="fossui" width="200" />
 
-**The Fresh, Minimal Flutter UI kit. 39 components.<br/>
+**The Fresh, Minimal Flutter UI kit. 42 components.<br/>
 No app shell required. Inspired by [coss.com/ui](https://coss.com/ui), Cal.com's design system.**
 
 [![Pub Version](https://img.shields.io/pub/v/fossui?logo=dart&color=0175C2)](https://pub.dev/packages/fossui) [![Pub Likes](https://img.shields.io/pub/likes/fossui?logo=dart&color=0175C2)](https://pub.dev/packages/fossui) [![GitHub stars](https://img.shields.io/github/stars/fossui/fossui?logo=github)](https://github.com/fossui/fossui) [![Coverage](https://img.shields.io/endpoint?url=https://coverage.fossui.org/coverage.json)](https://coverage.fossui.org)
@@ -37,10 +37,10 @@ superellipse corners. One import, one theme, light and dark out of the box.
   token: color, type, radius, spacing, shadow, motion. Reskin the whole app,
   light and dark, in one call.
 - **Light on dependencies.** One runtime dependency and no bundled icon package.
-  A worst-case app referencing all 39 components adds about 430 KB: roughly
-  357 KB of Dart code, which tree-shakes down to what you actually use, plus the
-  Geist font (74 KB installed, ~35 KB over the wire). Drop five components and
-  the Dart figure falls to 316 KB. Pass your own icons through plain `Widget`
+  A worst-case app referencing all 42 components adds about 476 KB: roughly
+  402 KB of Dart code, which tree-shakes down to what you actually use, plus the
+  Geist font (74 KB installed, ~35 KB over the wire). Drop eight components and
+  the Dart figure falls to 319 KB. Pass your own icons through plain `Widget`
   slots.
 - **Preview-rich docs.** Every component's API doc renders a live light and dark
   preview, not just text, and the same preview shows on hover in your IDE. Each
@@ -52,7 +52,7 @@ superellipse corners. One import, one theme, light and dark out of the box.
 
 ```yaml
 dependencies:
-  fossui: ^0.1.2
+  fossui: ^0.1.3
 ```
 
 Or from the command line:
@@ -119,14 +119,15 @@ FossTheme(
 
 ## Components
 
-The library covers input, feedback, overlays, and layout:
+The library covers input, feedback, overlays, navigation, and layout:
 
 | Group | Components |
 | --- | --- |
-| Actions and input | Button, TextField, NumberField, OtpField, Select, MultiSelect, Combobox, MultiCombobox, Autocomplete, Checkbox, Radio, Switch, Toggle, ToggleGroup, Chip, Slider, DatePicker, TimePicker, Pagination |
+| Actions and input | Button, TextField, NumberField, OtpField, Select, MultiSelect, Combobox, MultiCombobox, Autocomplete, Checkbox, Radio, Switch, Toggle, ToggleGroup, Chip, Slider, Rating, DatePicker, TimePicker |
 | Feedback | Alert, Badge, Meter, Progress, Skeleton, Spinner, Toast, Tooltip |
-| Overlays | Dialog, AlertDialog, Drawer (sheet and bottom sheet), Popover |
-| Layout and media | Accordion, Card, ListTile, Tabs, Separator, Text, Calendar, Avatar |
+| Overlays | Dialog, AlertDialog, Drawer (sheet and bottom sheet), Popover, Menu |
+| Navigation | Tabs, Pagination, BottomNavBar |
+| Layout and media | Accordion, Card, ListTile, Separator, Text, Calendar, Avatar |
 
 See the [components roadmap](https://github.com/fossui/fossui/blob/main/doc/components/roadmap.md)
 for what is shipped and what is planned, and the
@@ -135,10 +136,8 @@ for the bar each one clears.
 
 ## Icons
 
-Icon slots accept a plain `Widget`, so any icon set works: Lucide, Cupertino,
-SVGs, or your own. The package pulls in no icon dependency of its own. The
-example and the docs use [Lucide](https://pub.dev/packages/lucide_icons) as the
-documented companion.
+Icon slots accept a plain `Widget`, so any icon set works. The package pulls in
+no icon dependency of its own.
 
 ## Platforms
 
@@ -177,7 +176,7 @@ Per-client setup and the full tool list are in the
 This package pins its Flutter SDK with [fvm](https://fvm.app):
 
 ```bash
-fvm install          # uses .fvmrc (Flutter 3.41.9)
+fvm install          # uses .fvmrc (Flutter 3.47.7)
 fvm flutter pub get
 fvm flutter test
 ```

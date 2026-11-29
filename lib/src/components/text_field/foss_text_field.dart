@@ -68,7 +68,7 @@ enum FossTextFieldSize {
 ///   hintText: 'you@example.com',
 ///   helperText: 'We never share it.',
 ///   keyboardType: TextInputType.emailAddress,
-///   leading: const Icon(LucideIcons.mail),
+///   leading: const Icon(mailIcon),
 ///   onChanged: (value) => setState(() => email = value),
 /// );
 /// ```
