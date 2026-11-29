@@ -52,7 +52,7 @@ superellipse corners. One import, one theme, light and dark out of the box.
 
 ```yaml
 dependencies:
-  fossui: ^0.1.3
+  fossui: ^0.1.4
 ```
 
 Or from the command line:
@@ -176,7 +176,7 @@ Per-client setup and the full tool list are in the
 This package pins its Flutter SDK with [fvm](https://fvm.app):
 
 ```bash
-fvm install          # uses .fvmrc (Flutter 3.47.7)
+fvm install          # uses .fvmrc (Flutter 3.50.1)
 fvm flutter pub get
 fvm flutter test
 ```

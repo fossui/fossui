@@ -1,3 +1,12 @@
+## 0.1.4
+
+### Fixed
+
+* Flutter 3.50 deprecates importing `package:flutter/material.dart`, and the
+  theme layer imported it for `ThemeExtension`, which has no other home yet. The
+  import is kept and marked, so analysis is clean again on 3.50. The supported
+  SDK range is unchanged.
+
 ## 0.1.3
 
 ### Added
