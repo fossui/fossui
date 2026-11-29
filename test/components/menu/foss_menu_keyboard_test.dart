@@ -242,5 +242,149 @@ void main() {
       expect(find.text('Actions'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('the walk scrolls the highlight into view', (tester) async {
+      await open(
+        tester,
+        items: [
+          for (var i = 0; i < 40; i++)
+            FossMenuItem(label: 'Row $i', onSelected: () {}),
+        ],
+      );
+      final viewport = tester.getRect(find.byType(SingleChildScrollView));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+      await tester.pump();
+
+      expect(_highlighted(tester, 'Row 39'), isTrue);
+      final last = tester.getRect(find.text('Row 39'));
+      expect(last.top, greaterThanOrEqualTo(viewport.top));
+      expect(last.bottom, lessThanOrEqualTo(viewport.bottom));
+
+      // Wrapping back to the top scrolls the other way.
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+
+      expect(_highlighted(tester, 'Row 0'), isTrue);
+      final first = tester.getRect(find.text('Row 0'));
+      expect(first.top, greaterThanOrEqualTo(viewport.top));
+      expect(first.bottom, lessThanOrEqualTo(viewport.bottom));
+    });
+  });
+
+  group('FossMenu trigger keyboard', () {
+    final items = [FossMenuItem(label: 'New file', onSelected: () {})];
+
+    for (final (name, key) in [
+      ('Enter', LogicalKeyboardKey.enter),
+      ('Space', LogicalKeyboardKey.space),
+    ]) {
+      testWidgets('$name on a focused bare trigger opens the panel', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          host(FossMenu(items: items, child: menuTrigger)),
+        );
+        Focus.of(tester.element(find.text('Open'))).requestFocus();
+        await tester.pump();
+
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+        expect(find.text('New file'), findsOneWidget);
+      });
+    }
+
+    testWidgets('a focused button trigger opens once, not twice', (
+      tester,
+    ) async {
+      final controller = FossMenuController();
+
+      await tester.pumpWidget(
+        rebuildableHost(
+          FossMenu(
+            items: items,
+            controller: controller,
+            child: FossButton(
+              onPressed: controller.toggle,
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      );
+      // The nearest focus node above the label is the button's own.
+      Focus.of(tester.element(find.text('Open'))).requestFocus();
+      await tester.pump();
+
+      // The button activates on Enter and toggles once; the trigger must not
+      // toggle a second time and close what the button just opened.
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+
+      expect(controller.isOpen, isTrue);
+      expect(find.text('New file'), findsOneWidget);
+    });
+
+    testWidgets('a button trigger is one Tab stop and takes focus back', (
+      tester,
+    ) async {
+      final controller = FossMenuController();
+      await tester.pumpWidget(
+        rebuildableHost(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              FossButton(onPressed: () {}, child: const Text('Before')),
+              FossMenu(
+                items: items,
+                controller: controller,
+                child: FossButton(
+                  onPressed: controller.toggle,
+                  child: const Text('Open'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+      final button = Focus.of(tester.element(find.text('Open')));
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(button.hasPrimaryFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(controller.isOpen, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(controller.isOpen, isFalse);
+      expect(button.hasPrimaryFocus, isTrue);
+    });
+
+    testWidgets('a bare trigger is one Tab stop that opens on Enter', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        rebuildableHost(FossMenu(items: items, child: menuTrigger)),
+      );
+      await tester.pump();
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      final trigger = Focus.of(tester.element(find.text('Open')));
+      expect(trigger.hasPrimaryFocus, isTrue);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('New file'), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(trigger.hasPrimaryFocus, isTrue);
+    });
   });
 }

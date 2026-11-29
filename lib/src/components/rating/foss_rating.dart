@@ -139,11 +139,13 @@ class FossRating extends StatefulWidget {
   /// display rather than a blocked control.
   final bool enabled;
 
-  /// The unfilled mark, sized to the [size] box. Defaults to an outline star.
+  /// The unfilled mark, sized to the [size] box and tinted with the empty
+  /// color through the icon theme. Defaults to an outline star.
   final Widget? emptyIcon;
 
-  /// The filled mark, sized to the [size] box and clipped for a partial mark.
-  /// Defaults to a solid star.
+  /// The filled mark, sized to the [size] box, tinted with the filled color
+  /// through the icon theme, and clipped for a partial mark. Defaults to a
+  /// solid star.
   final Widget? filledIcon;
 
   /// Accessibility name for the control.
@@ -179,12 +181,26 @@ class _FossRatingState extends State<FossRating> {
     super.dispose();
   }
 
-  // Rounds up onto the precision step, so the lower half of a mark reads as the
-  // half and the upper half as the whole, then clamps into `step..count`.
-  // Input never reaches 0: a tap on the first mark is a rating of one, not a
-  // reset, so a stray tap cannot silently wipe a value.
+  // Rounds a pointer position up onto the precision step, so the lower half of
+  // a mark reads as the half and the upper half as the whole, then clamps into
+  // `step..count`. Input never reaches 0: a tap on the first mark is a rating
+  // of one, not a reset, so a stray tap cannot silently wipe a value.
   double _snap(double value) =>
       ((value / _step).ceil() * _step).clamp(_step, _count);
+
+  // The step boundary above the value, capped at count, or null at the top. A
+  // fractional value steps to its next boundary rather than past it.
+  double? get _next {
+    final next = ((_value / _step).floor() + 1) * _step;
+    return _value < _count ? next.clamp(_step, _count) : null;
+  }
+
+  // The step boundary below the value, or null at or below the first step, so
+  // a decrement never raises the value or clears it.
+  double? get _previous {
+    final previous = ((_value / _step).ceil() - 1) * _step;
+    return previous >= _step ? previous : null;
+  }
 
   // Maps a global pointer position to a snapped rating through the row's box,
   // so the maths respects the laid-out width and the reading direction. In an
@@ -209,7 +225,9 @@ class _FossRatingState extends State<FossRating> {
     if (_pointerToValue(global) case final value?) _emit(value);
   }
 
-  void _emitStep(double value) => _emit(_snap(value));
+  void _emitStep(double? value) {
+    if (value != null) _emit(value);
+  }
 
   Map<ShortcutActivator, Intent> _shortcuts(TextDirection direction) {
     final ltr = direction == TextDirection.ltr;
@@ -228,25 +246,25 @@ class _FossRatingState extends State<FossRating> {
   Map<Type, Action<Intent>> get _actions => {
     _RatingIncrementIntent: CallbackAction<_RatingIncrementIntent>(
       onInvoke: (_) {
-        _emitStep(_value + _step);
+        _emitStep(_next);
         return null;
       },
     ),
     _RatingDecrementIntent: CallbackAction<_RatingDecrementIntent>(
       onInvoke: (_) {
-        _emitStep(_value - _step);
+        _emitStep(_previous);
         return null;
       },
     ),
     _RatingMinIntent: CallbackAction<_RatingMinIntent>(
       onInvoke: (_) {
-        _emitStep(_step);
+        _emit(_step);
         return null;
       },
     ),
     _RatingMaxIntent: CallbackAction<_RatingMaxIntent>(
       onInvoke: (_) {
-        _emitStep(_count);
+        _emit(_count);
         return null;
       },
     ),
@@ -293,9 +311,12 @@ class _FossRatingState extends State<FossRating> {
           : row,
     );
 
+    // Input commits on release or once a horizontal drag wins, never on the
+    // first contact, so a vertical scroll that starts on the row leaves the
+    // value alone.
     control = GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTapDown: _enabled ? (d) => _emitPointer(d.globalPosition) : null,
+      onTapUp: _enabled ? (d) => _emitPointer(d.globalPosition) : null,
       onHorizontalDragStart: _enabled
           ? (d) => _emitPointer(d.globalPosition)
           : null,
@@ -321,22 +342,21 @@ class _FossRatingState extends State<FossRating> {
       control = Opacity(opacity: _disabledOpacity, child: control);
     }
 
+    // Null at the bound the value cannot move past, which drops the action, so
+    // a screen reader never announces an unchanged value at either end.
+    final next = _enabled ? _next : null;
+    final previous = _enabled ? _previous : null;
+
     return _hug(
       Semantics(
         slider: true,
         enabled: _enabled,
         label: widget.semanticLabel,
         value: _format(_value),
-        increasedValue: _format(_snap(_value + _step)),
-        decreasedValue: _format(_snap(_value - _step)),
-        // Drop the action at the bound it cannot move past, so a screen reader
-        // never announces an unchanged value at either end.
-        onIncrease: _enabled && _value < _count
-            ? () => _emitStep(_value + _step)
-            : null,
-        onDecrease: _enabled && _value > _step
-            ? () => _emitStep(_value - _step)
-            : null,
+        increasedValue: next == null ? null : _format(next),
+        decreasedValue: previous == null ? null : _format(previous),
+        onIncrease: next == null ? null : () => _emit(next),
+        onDecrease: previous == null ? null : () => _emit(previous),
         child: control,
       ),
     );
@@ -364,7 +384,12 @@ class _FossRatingState extends State<FossRating> {
         // A full mark skips the empty layer: the outline strokes astride its
         // own path, so half of it would fringe the solid fill laid over it.
         if (fill < 1)
-          _layer(v.glyphSize, widget.emptyIcon, StarGlyph(v.emptyColor)),
+          _layer(
+            v.glyphSize,
+            v.emptyColor,
+            widget.emptyIcon,
+            StarGlyph(v.emptyColor),
+          ),
         if (fill > 0)
           ClipRect(
             child: Align(
@@ -375,6 +400,7 @@ class _FossRatingState extends State<FossRating> {
               heightFactor: 1,
               child: _layer(
                 v.glyphSize,
+                v.filledColor,
                 widget.filledIcon,
                 StarGlyph(v.filledColor, filled: true),
               ),
@@ -393,14 +419,18 @@ class _FossRatingState extends State<FossRating> {
   }
 
   // One layer of a mark at the glyph box: the caller's icon when supplied,
-  // otherwise the built-in star. A supplied icon is excluded from the semantics
-  // tree so it does not announce once per mark.
-  Widget _layer(double box, Widget? icon, FossGlyph fallback) =>
+  // otherwise the built-in star. A supplied icon takes the mark's color and box
+  // from the icon theme, so an explicit color on it still wins, and is excluded
+  // from the semantics tree so it does not announce once per mark.
+  Widget _layer(double box, Color color, Widget? icon, FossGlyph fallback) =>
       SizedBox.square(
         dimension: box,
         child: icon == null
             ? FossGlyphIcon(fallback)
-            : ExcludeSemantics(child: icon),
+            : IconTheme.merge(
+                data: IconThemeData(color: color, size: box),
+                child: ExcludeSemantics(child: icon),
+              ),
       );
 
   String _format(double value) => value == value.roundToDouble()

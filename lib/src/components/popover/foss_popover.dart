@@ -307,7 +307,7 @@ class _FossPopoverState extends State<FossPopover>
     _detachScrollDismiss();
     // Only pull focus back to the trigger when it still lives in the surface;
     // a programmatic close must not steal focus the user moved elsewhere.
-    if (_surfaceScope.hasFocus) _triggerFocus.requestFocus();
+    if (_surfaceScope.hasFocus) _focusTarget.requestFocus();
     if (_reduceMotion) {
       _animation.value = 0;
       _portal.hide();
@@ -369,6 +369,33 @@ class _FossPopoverState extends State<FossPopover>
     return widget.modal ? KeyEventResult.handled : KeyEventResult.ignored;
   }
 
+  /// The node that holds the trigger's one Tab stop: the first focusable
+  /// node inside [FossPopover.child], or the wrapper when there is none.
+  FocusNode get _focusTarget =>
+      _triggerFocus.traversalDescendants.firstOrNull ?? _triggerFocus;
+
+  // The wrapper is a Tab stop only for a trigger with no focusable node of its
+  // own, so a button trigger is reached in one press, not two. Children attach
+  // their nodes during the build, so this runs once the frame is done.
+  void _syncTriggerFocus() {
+    if (!mounted) return;
+    _triggerFocus.canRequestFocus = _triggerFocus.traversalDescendants.isEmpty;
+  }
+
+  // Enter and Space toggle a trigger that takes no input of its own. Only while
+  // the trigger node itself holds focus: a focusable child, a button for
+  // instance, takes the key first and toggles through the controller.
+  KeyEventResult _onTriggerKey(FocusNode node, KeyEvent event) {
+    final key = event.logicalKey;
+    if (event is! KeyDownEvent ||
+        !node.hasPrimaryFocus ||
+        (key != LogicalKeyboardKey.enter && key != LogicalKeyboardKey.space)) {
+      return KeyEventResult.ignored;
+    }
+    _toggle();
+    return KeyEventResult.handled;
+  }
+
   Rect? _anchorRect(BuildContext overlayContext) {
     final anchor = _anchorKey.currentContext?.findRenderObject();
     final overlay = Overlay.of(overlayContext).context.findRenderObject();
@@ -396,6 +423,7 @@ class _FossPopoverState extends State<FossPopover>
           align: mirror ? _flipAlign(widget.align) : _anchorAlign(widget.align),
           sideOffset: widget.sideOffset,
           alignOffset: mirror ? -widget.alignOffset : widget.alignOffset,
+          padding: overlaySafeArea(context),
         ),
         child: FadeTransition(
           opacity: _curve,
@@ -405,9 +433,10 @@ class _FossPopoverState extends State<FossPopover>
     );
 
     if (!widget.modal) return surface;
+    // No BlockSemantics here: on iOS it hides the surface from assistive tech
+    // along with the background. The scrim already takes every stray tap.
     return Stack(
       children: [
-        const Positioned.fill(child: BlockSemantics()),
         Positioned.fill(
           child: _Scrim(animation: _curve, onTap: _dismiss),
         ),
@@ -440,6 +469,7 @@ class _FossPopoverState extends State<FossPopover>
 
   @override
   Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncTriggerFocus());
     Widget trigger = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _toggle,
@@ -448,7 +478,11 @@ class _FossPopoverState extends State<FossPopover>
     // Membership in the same tap group as the surface so a tap on the trigger
     // is never treated as an outside tap by the surface's TapRegion.
     trigger = TapRegion(groupId: _tapGroup, child: trigger);
-    trigger = Focus(focusNode: _triggerFocus, child: trigger);
+    trigger = Focus(
+      focusNode: _triggerFocus,
+      onKeyEvent: _onTriggerKey,
+      child: trigger,
+    );
 
     return Semantics(
       button: true,

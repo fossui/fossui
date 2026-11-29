@@ -119,12 +119,157 @@ void main() {
       );
     });
 
-    test('stays put when neither side fits', () {
-      // A child taller than the whole viewport fits nowhere; the side holds and
-      // the position clamps to the top margin.
-      const tall = Size(100, 700);
-      final delegate = AnchoredLayout(anchor: anchor, side: AnchorSide.bottom);
-      expect(delegate.getPositionForChild(viewport, tall).dy, margin);
+    test('a tie in room holds the preferred side', () {
+      // 278 above and below the centered trigger; the child fills either.
+      const tall = Size(100, 278);
+      final bottom = AnchoredLayout(anchor: anchor, side: AnchorSide.bottom);
+      expect(
+        bottom.getPositionForChild(viewport, tall).dy,
+        anchor.bottom + kAnchorSideOffset,
+      );
+      final top = AnchoredLayout(anchor: anchor, side: AnchorSide.top);
+      expect(top.getPositionForChild(viewport, tall).dy, margin);
+    });
+
+    test('a child too big for the preferred side takes the roomier one', () {
+      // 188 above, 368 below: a 300 tall child opens below the trigger
+      // instead of holding the top and clamping over it.
+      const high = Rect.fromLTWH(380, 200, 40, 20);
+      final top = AnchoredLayout(anchor: high, side: AnchorSide.top);
+      expect(
+        top.getPositionForChild(viewport, const Size(100, 300)).dy,
+        high.bottom + kAnchorSideOffset,
+      );
+    });
+
+    test('the main axis is capped to the roomier side', () {
+      const high = Rect.fromLTWH(380, 200, 40, 20);
+      final loose = BoxConstraints.loose(viewport);
+      // Below the trigger: 600 - 8 - 220 - 4.
+      const below = 368.0;
+      for (final side in [AnchorSide.top, AnchorSide.bottom]) {
+        final constraints = AnchoredLayout(
+          anchor: high,
+          side: side,
+        ).getConstraintsForChild(loose);
+        expect(constraints.maxHeight, below);
+        expect(constraints.maxWidth, viewport.width - margin * 2);
+      }
+    });
+
+    test('a capped child never covers the trigger', () {
+      const high = Rect.fromLTWH(380, 200, 40, 20);
+      final delegate = AnchoredLayout(anchor: high, side: AnchorSide.top);
+      final capped = Size(
+        100,
+        delegate
+            .getConstraintsForChild(BoxConstraints.loose(viewport))
+            .maxHeight,
+      );
+      final top = delegate.getPositionForChild(viewport, capped).dy;
+      expect(top, greaterThanOrEqualTo(high.bottom));
+      expect(top + capped.height, lessThanOrEqualTo(viewport.height - margin));
+    });
+
+    test('an anchor that leaves no room is overlapped, not shrunk to', () {
+      // A trigger filling the screen height: no room above or below.
+      const full = Rect.fromLTWH(380, 16, 40, 568);
+      final constraints = AnchoredLayout(
+        anchor: full,
+        side: AnchorSide.bottom,
+      ).getConstraintsForChild(BoxConstraints.loose(viewport));
+      expect(constraints.maxHeight, viewport.height - margin * 2);
+    });
+
+    test('a horizontal side caps the width to the roomier side', () {
+      const far = Rect.fromLTWH(600, 290, 40, 20);
+      final constraints = AnchoredLayout(
+        anchor: far,
+        side: AnchorSide.right,
+      ).getConstraintsForChild(BoxConstraints.loose(viewport));
+      // Left of the trigger: 600 - 4 - 8.
+      expect(constraints.maxWidth, 588);
+      expect(constraints.maxHeight, viewport.height - margin * 2);
+    });
+  });
+
+  group('AnchoredLayout safe area', () {
+    const padding = EdgeInsets.only(top: 44, bottom: 34);
+
+    AnchoredLayout inset(Rect rect, AnchorSide side) =>
+        AnchoredLayout(anchor: rect, side: side, padding: padding);
+
+    test('flips off the top inset', () {
+      // Room above clears the viewport margin but not the status bar.
+      const near = Rect.fromLTWH(380, 80, 40, 20);
+      expect(
+        inset(near, AnchorSide.top).getPositionForChild(viewport, child).dy,
+        near.bottom + kAnchorSideOffset,
+      );
+    });
+
+    test('flips off the bottom inset', () {
+      const low = Rect.fromLTWH(380, 500, 40, 20);
+      expect(
+        inset(low, AnchorSide.bottom).getPositionForChild(viewport, child).dy,
+        low.top - kAnchorSideOffset - child.height,
+      );
+    });
+
+    test('clamps inside the insets', () {
+      // A start-aligned child on a trigger tucked under the status bar.
+      const top = Rect.fromLTWH(380, 0, 40, 20);
+      final dy = inset(
+        top,
+        AnchorSide.bottom,
+      ).getPositionForChild(viewport, const Size(100, 700)).dy;
+      expect(dy, greaterThanOrEqualTo(padding.top + margin));
+    });
+
+    test('the cap leaves the insets out', () {
+      final constraints = inset(
+        anchor,
+        AnchorSide.bottom,
+      ).getConstraintsForChild(BoxConstraints.loose(viewport));
+      // Below the centered trigger: 600 - 34 - 8 - 310 - 4.
+      expect(constraints.maxHeight, 244);
+    });
+
+    testWidgets('overlaySafeArea reads the overlay padding and keyboard', (
+      tester,
+    ) async {
+      late EdgeInsets read;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: viewport,
+            padding: EdgeInsets.only(top: 44),
+            viewInsets: EdgeInsets.only(bottom: 300),
+          ),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Overlay(
+              initialEntries: [
+                OverlayEntry(
+                  // A safe area under the overlay hides the padding from the
+                  // caller; the helper still sees the overlay's.
+                  builder: (entry) => MediaQuery.removePadding(
+                    context: entry,
+                    removeTop: true,
+                    child: Builder(
+                      builder: (context) {
+                        read = overlaySafeArea(context);
+                        return const SizedBox.shrink();
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(read, const EdgeInsets.only(top: 44, bottom: 300));
     });
   });
 
@@ -149,11 +294,11 @@ void main() {
     });
 
     test('constraints subtract the vertical margin', () {
-      // A tall child must be bounded to the viewport height so it shrinks to
-      // fit rather than overflowing off-screen after the clamp.
+      // On a horizontal side a tall child is bounded to the viewport height
+      // so it shrinks to fit rather than overflowing off-screen.
       final constraints = AnchoredLayout(
         anchor: anchor,
-        side: AnchorSide.bottom,
+        side: AnchorSide.right,
       ).getConstraintsForChild(BoxConstraints.tight(viewport));
       expect(constraints.maxHeight, viewport.height - margin * 2);
     });
@@ -165,6 +310,16 @@ void main() {
       expect(
         base.shouldRelayout(
           AnchoredLayout(anchor: anchor, side: AnchorSide.top),
+        ),
+        isTrue,
+      );
+      expect(
+        base.shouldRelayout(
+          AnchoredLayout(
+            anchor: anchor,
+            side: AnchorSide.bottom,
+            padding: const EdgeInsets.only(top: 1),
+          ),
         ),
         isTrue,
       );

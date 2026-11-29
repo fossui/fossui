@@ -21,7 +21,7 @@ const double _cellHeight = 44;
 /// ```dart
 /// FossToggleGroupItem(
 ///   value: 'bold',
-///   leading: const Icon(LucideIcons.bold),
+///   leading: const Icon(boldIcon),
 ///   semanticLabel: 'Bold',
 /// );
 /// ```

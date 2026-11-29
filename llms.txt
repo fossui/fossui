@@ -58,6 +58,8 @@ All are `Foss`-prefixed. Variants and sizes are enums passed as named params; a 
 - FossRadio: A single option within a [FossRadioGroup]. (GroupVariant: plain | card)
   - group FossRadioGroup(children, groupValue, onChanged, label, errorText, variant, enabled)
   - style FossRadioStyle(backgroundColor, checkedColor, dotColor, borderColor, shadow, circleSize, dotSize, gap, labelStyle, descriptionStyle)
+- FossRating: A row of [count] star marks standing for [value], a [double] in `0..count`. (Size: sm | md | lg. Precision: full | half)
+  - style FossRatingStyle(filledColor, emptyColor, glyphSize, gap)
 - FossSelect: A pick-from-list control with no typing. (Size: sm | md | lg)
   - item FossSelectItem(value, label, icon, enabled)
   - style FossSelectStyle(backgroundColor, foregroundColor, placeholderColor, borderColor, borderRadius, padding, minHeight, textStyle, shadow, iconSize, gap)
@@ -100,6 +102,12 @@ All are `Foss`-prefixed. Variants and sizes are enums passed as named params; a 
 - FossDrawer: An edge-anchored modal panel with slots for a title, description, body, and actions, plus an optional drag handle and close affordance. (Side: bottom | top | left | right. Variant: rounded | straight. FooterVariant: bare | filled)
   - showFossDrawer(context, builder, side, barrierDismissible, barrierLabel, useRootNavigator)
   - style FossDrawerStyle(backgroundColor, borderColor, borderRadius, shadows, titleStyle, descriptionStyle)
+- FossMenu: A dropdown menu: a [child] trigger that opens a panel of [items] over the page, each a label with an optional glyph and an optional shortcut, under a highlight that follows the pointer and the arrow keys. (Side: top | bottom | left | right. Align: start | center | end)
+  - controller FossMenuController()
+  - item FossMenuItem(label, icon, shortcut, onSelected, enabled, destructive, inset)
+  - item FossMenuItem.separator()
+  - item FossMenuItem.label(label, inset)
+  - style FossMenuStyle(minWidth, backgroundColor, borderColor, borderRadius, padding, rowRadius, highlightColor, highlightForeground, foreground, iconSize, textStyle)
 - FossPopover: An interactive floating panel anchored to a [child] trigger. Tapping the trigger opens a surface built by [builder] on the preferred [side] and [align]; the surface flips and clamps to stay on screen, and an outside tap or `Escape` dismisses it (when [dismissible]). (Side: top | bottom | left | right. Align: start | center | end)
   - controller FossPopoverController()
   - style FossPopoverStyle(backgroundColor, borderColor, foregroundColor, borderRadius, padding, shadows)
@@ -119,6 +127,9 @@ All are `Foss`-prefixed. Variants and sizes are enums passed as named params; a 
   - style FossAccordionStyle(titleTextStyle, panelTextStyle, chevronColor, dividerColor, headerPadding, panelPadding)
 - FossAvatar: A user's stand-in: a fixed-size circle that shows a profile [image] and falls back to a [fallback] glyph (usually initials) while the image loads, when it is absent, or when it fails to load. Static and non-interactive. (Size: xs | sm | md | lg | xl | xl2)
   - style FossAvatarStyle(backgroundColor, fallbackColor, fallbackTextStyle)
+- FossBottomNavBar: A strip of top-level destinations for the bottom of a phone screen: three to five cells, each a glyph over a short label, one of them current.
+  - item FossBottomNavItem(value, label, icon, selectedIcon, badge, enabled)
+  - style FossBottomNavBarStyle(backgroundColor, borderColor, selectedColor, unselectedColor, labelStyle, iconSize, minHeight, showTopBorder)
 - FossCard: A static content container: a bordered, rounded surface that groups an optional header (title, description, trailing action), an optional content body, and an optional footer. Every slot is optional and content-agnostic; the surface renders, it does not respond.
   - style FossCardStyle(backgroundColor, borderColor, borderRadius, shadows, titleStyle, descriptionStyle)
 - FossListTile: A row in a list: an optional [leading] widget, a [title] over an optional [subtitle], and an optional [trailing] widget. A settings screen or an account list is mostly this one row repeated. (Variant: filled | plain)
@@ -161,9 +172,13 @@ The wrong form, then the fix: the errors a model makes writing fossui without th
 - FossBadge: `FossBadge(label: Text('New'), variant: 'success')` -> `FossBadge(label: const Text('New'), variant: FossBadgeVariant.success)`
 - FossBadge: `FossBadge(label: Text('New'), size: 'lg')` -> `FossBadge(label: const Text('New'), size: FossBadgeSize.lg)`
 - FossBadge: `FossBadge(label: Text('New'), backgroundColor: Colors.green)` -> `FossBadge(label: const Text('New'), variant: FossBadgeVariant.success)`
+- FossBottomNavBar: `SafeArea(child: FossBottomNavBar<String>(items: items, value: tab, onChanged: onTab))` -> `FossBottomNavBar<String>(items: items, value: tab, onChanged: onTab)`
+- FossBottomNavBar: `FossBottomNavBar<String>(items: items, value: tab, onChanged: (v) => _router.go(v))` -> `FossBottomNavBar<String>(items: items, value: tab, onChanged: (v) => v == tab ? _scrollToTop() : _router.go(v))`
+- FossBottomNavBar: `FossBottomNavBar(items: items, currentIndex: 0, onTap: (i) {})` -> `FossBottomNavBar<String>(items: items, value: tab, onChanged: (v) => setState(() => tab = v))`
+- FossBottomNavBar: `FossBottomNavItem(value: 'home', label: const Text('Home'), icon: const Icon(homeIcon))` -> `FossBottomNavItem(value: 'home', label: 'Home', icon: const Icon(homeIcon))`
 - FossButton: `FossButton(color: Colors.red, onPressed: _delete, child: Text('Delete'))` -> `FossButton(variant: FossButtonVariant.destructive, onPressed: _delete, child: const Text('Delete'))`
 - FossButton: `FossButton(variant: 'primary', onPressed: _save, child: Text('Save'))` -> `FossButton(variant: FossButtonVariant.primary, onPressed: _save, child: const Text('Save'))`
-- FossButton: `FossButton.icon(icon: Icon(LucideIcons.x), onPressed: _close)` -> `FossButton.icon(icon: const Icon(LucideIcons.x), semanticLabel: 'Close', onPressed: _close)`
+- FossButton: `FossButton.icon(icon: Icon(closeIcon), onPressed: _close)` -> `FossButton.icon(icon: const Icon(closeIcon), semanticLabel: 'Close', onPressed: _close)`
 - FossCalendar: `FossCalendar.single(selected: day, onSelected: (d) {}, firstDayOfWeek: 0)` -> `FossCalendar.single(selected: day, onSelected: (d) {}, firstDayOfWeek: DateTime.sunday)`
 - FossCalendar: `FossCalendar.range(selected: DateRange(a, b), onSelected: (r) {})` -> `FossCalendar.range(selected: FossDateRange(start: a, end: b), onSelected: (r) {})`
 - FossCalendar: `FossCalendar.single(onSelected: (d) => setState(() => day = d))` -> `FossCalendar.single(selected: day, onSelected: (d) => setState(() => day = d))`
@@ -197,6 +212,10 @@ The wrong form, then the fix: the errors a model makes writing fossui without th
 - FossListTile: `FossListTile(title: 'Notifications')` -> `FossListTile(title: const Text('Notifications'))`
 - FossListTile: `FossListTile(title: const Text('Sync'), onTap: null) // to disable` -> `FossListTile(title: const Text('Sync'), enabled: false, onTap: startSync)`
 - FossListTile: `FossCard(content: FossListTile(title: const Text('Profile')))` -> `FossCard(content: FossListTile(title: const Text('Profile'), variant: FossListTileVariant.plain))`
+- FossMenu: `FossMenu(items: items, child: FossButton(onPressed: () {}, child: const Text('Actions')))` -> `FossMenu(controller: controller, items: items, child: FossButton(onPressed: controller.toggle, child: const Text('Actions')))`
+- FossMenu: `FossMenuItem(label: 'Save', shortcut: 'Ctrl S') // expects Ctrl S to save` -> `FossMenuItem(label: 'Save', shortcut: 'Ctrl S', onSelected: save) // register Ctrl S in the app`
+- FossMenu: `FossMenu(items: [FossMenuItem(label: const Text('Delete'), onSelected: remove)], child: trigger)` -> `FossMenu(items: [FossMenuItem(label: 'Delete', destructive: true, onSelected: remove)], child: trigger)`
+- FossMenu: `FossMenu(items: [save, FossSeparator(), remove], child: trigger)` -> `FossMenu(items: [save, const FossMenuItem.separator(), remove], child: trigger)`
 - FossMeter: `FossMeter(value: 40, onChanged: (v) {})` -> `FossMeter(value: 40, label: 'Storage')`
 - FossMeter: `FossMeter(value: used, fillColor: Colors.green)` -> `FossMeter(value: used, style: const FossMeterStyle(fillColor: Color(0xFF16A34A)))`
 - FossMeter: `FossMeter(value: 3, max: 5, formatValue: (v) => '$v')` -> `FossMeter(value: 3, max: 5, formatValue: (value, min, max) => '$value of $max')`
@@ -228,6 +247,10 @@ The wrong form, then the fix: the errors a model makes writing fossui without th
 - FossRadio: `FossRadio<String>(value: 'a', label: 'A')  // rendered on its own` -> `FossRadioGroup<String>(groupValue: plan, onChanged: (v) {}, children: const [FossRadio(value: 'a', label: 'A')])`
 - FossRadio: `FossRadioGroup(variant: 'card', children: [...])` -> `FossRadioGroup(variant: FossRadioGroupVariant.card, children: [...])`
 - FossRadio: `FossRadio(value: 'a', label: 'A', color: Colors.green)` -> `FossRadio(value: 'a', label: 'A', style: const FossRadioStyle(checkedColor: Color(0xFF16A34A)))`
+- FossRating: `FossRating(value: rating) // expects taps to rate` -> `FossRating(value: rating, onChanged: (v) => setState(() => rating = v))`
+- FossRating: `FossRating(value: 4.3, onChanged: null, enabled: false)` -> `FossRating(value: 4.3)`
+- FossRating: `FossRating(value: score, allowHalf: true, onChanged: onChanged)` -> `FossRating(value: score, precision: FossRatingPrecision.half, onChanged: onChanged)`
+- FossRating: `FossRating(value: 4, color: Colors.amber)` -> `FossRating(value: 4, style: const FossRatingStyle(filledColor: Color(0xFFF59E0B)))`
 - FossSelect: `FossSelect<String>(value: plan, items: ['Monthly', 'Yearly'], onChanged: _set)` -> `FossSelect<String>(value: plan, items: const [FossSelectItem(value: 'monthly', label: 'Monthly'), FossSelectItem(value: 'yearly', label: 'Yearly')], onChanged: _set)`
 - FossSelect: `FossSelect<String>(values: picks, items: items, onChanged: _set)` -> `FossSelect<String>(value: pick, items: items, onChanged: _set)`
 - FossSelect: `FossSelect<String>(size: 'sm', items: items)` -> `FossSelect<String>(size: FossSelectSize.sm, items: items)`
@@ -259,7 +282,7 @@ The wrong form, then the fix: the errors a model makes writing fossui without th
 - FossText: `FossText('Settings', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold))` -> `FossText.display('Settings')`
 - FossTextField: `FossTextField(decoration: InputDecoration(labelText: 'Email', hintText: 'you@x.com'))` -> `FossTextField(label: 'Email', hintText: 'you@x.com')`
 - FossTextField: `FossTextField(size: 'lg', label: 'Name')` -> `FossTextField(size: FossTextFieldSize.lg, label: 'Name')`
-- FossTextField: `FossTextField(maxLines: 5, leading: const Icon(LucideIcons.mail))` -> `FossTextField(maxLines: 5, minLines: 3)`
+- FossTextField: `FossTextField(maxLines: 5, leading: const Icon(mailIcon))` -> `FossTextField(maxLines: 5, minLines: 3)`
 - FossTextField: `FossTextField(label: 'Search', borderRadius: 999)` -> `FossTextField(label: 'Search', style: const FossTextFieldStyle(borderRadius: 999))`
 - FossTimePicker: `FossTimePicker(value: const TimeOfDay(hour: 9, minute: 30), onChanged: (t) {})` -> `FossTimePicker(value: const FossTimeOfDay(hour: 9, minute: 30), onChanged: (t) {})`
 - FossTimePicker: `FossTimePicker(value: time, onChanged: (t) {}, onOpenChange: (open) => readWheel())` -> `FossTimePicker(value: time, onChanged: (t) => setState(() => time = t))`
@@ -273,8 +296,8 @@ The wrong form, then the fix: the errors a model makes writing fossui without th
 - FossToaster: `Scaffold(body: FossToaster(child: content)) // per-screen` -> `FossToaster(child: MaterialApp(home: HomeScreen()))`
 - FossToggle: `FossToggle(pressed: bold, onPressedChanged: (v) {}, variant: 'outline')` -> `FossToggle(pressed: bold, onPressedChanged: (v) {}, variant: FossToggleVariant.outline)`
 - FossToggle: `FossToggle(pressed: bold, onPressedChanged: (v) {}, enabled: false)` -> `FossToggle(pressed: bold, onPressedChanged: null)`
-- FossToggle: `FossToggle(pressed: on, onPressedChanged: (v) {}, child: const Icon(LucideIcons.bold))` -> `FossToggle(pressed: on, onPressedChanged: (v) {}, semanticLabel: 'Bold', child: const Icon(LucideIcons.bold))`
-- FossTooltip: `FossTooltip(message: 'Copy link') // no child` -> `FossTooltip(message: 'Copy link', child: FossButton(onPressed: copy, child: const Icon(LucideIcons.copy)))`
+- FossToggle: `FossToggle(pressed: on, onPressedChanged: (v) {}, child: const Icon(boldIcon))` -> `FossToggle(pressed: on, onPressedChanged: (v) {}, semanticLabel: 'Bold', child: const Icon(boldIcon))`
+- FossTooltip: `FossTooltip(message: 'Copy link') // no child` -> `FossTooltip(message: 'Copy link', child: FossButton(onPressed: copy, child: const Icon(copyIcon)))`
 - FossTooltip: `FossTooltip(message: const Text('Copy'), child: button)` -> `FossTooltip(message: 'Copy', child: button)`
 - FossTooltip: `FossTooltip(side: 'bottom', message: 'More', child: button)` -> `FossTooltip(side: FossTooltipSide.bottom, message: 'More', child: button)`
 - FossTooltip: `FossTooltip(message: 'Undo', child: FossButton(onPressed: undo, child: const Text('Undo')))` -> `FossButton(onPressed: undo, child: const Text('Undo')) // a tappable action does not belong in a tooltip`

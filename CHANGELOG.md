@@ -51,6 +51,32 @@
 * The `theme_tailor_annotation` constraint widens to `>=3.1.3 <5.0.0`, so an app
   already on the 4.x line resolves without a downgrade. The supported Flutter
   and Dart versions are unchanged.
+* Doc examples and the README no longer name an icon package. Icon slots take
+  any `Widget`, so the snippets use neutral placeholders such as
+  `const Icon(checkIcon)`, and the package still takes no icon dependency.
+* The example app covers all 42 components, including the chip, list tile,
+  pagination, and time picker from 0.1.2 and the three additions above.
+
+### Fixed
+
+* The example app builds again on current Flutter. It depended on an icon
+  package that no longer compiles now that `IconData` is a final class, and it
+  now depends on nothing but `fossui`.
+* `FossTabs` with a horizontal strip no longer throws an unbounded-height error
+  when its panel scrolls, such as a `ListView`, inside a fixed-height parent.
+  Short panels stay content-sized, and tabs inside a scroll view are unchanged.
+* `FossPagination` no longer overflows below 360 logical pixels. When seven
+  slots do not fit, it shows a plain run of pages around the current one, down
+  to previous, current, and next.
+* `FossPopover` and `FossTooltip` stay clear of the status bar, the notch, the
+  home indicator, and the keyboard.
+* `FossPopover` and `FossTooltip` no longer cover their trigger when neither
+  side has room. They open on the roomier side and shrink to fit.
+* `FossPopover` with a focusable trigger, such as a `FossButton`, is a single
+  Tab stop, and focus returns to the trigger on close. A trigger that cannot
+  take focus opens with Enter or Space.
+* A modal `FossPopover` no longer hides its content from VoiceOver on iOS. The
+  scrim still takes every tap behind it.
 
 ## 0.1.2
 

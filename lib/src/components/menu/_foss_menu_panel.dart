@@ -63,9 +63,18 @@ class _FossMenuPanelState extends State<_FossMenuPanel> {
   /// first `ArrowDown` lands on the first row.
   int _highlight = -1;
 
+  /// One key per item, so the keyboard walk can scroll its row into view.
+  late List<GlobalKey> _rowKeys = _keysFor(widget.items);
+
+  static List<GlobalKey> _keysFor(List<FossMenuItem> items) =>
+      List.generate(items.length, (_) => GlobalKey());
+
   @override
   void didUpdateWidget(_FossMenuPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.items.length != _rowKeys.length) {
+      _rowKeys = _keysFor(widget.items);
+    }
     // A shorter list can leave the highlight past the end.
     if (_highlight >= widget.items.length) _highlight = -1;
   }
@@ -96,9 +105,24 @@ class _FossMenuPanelState extends State<_FossMenuPanel> {
     for (var step = 0; step < count; step++) {
       next = (next + delta) % count;
       if (widget.items[next]._selectable) {
+        _reveal(next, forward: next > _highlight);
         _highlightRow(next);
         return;
       }
+    }
+  }
+
+  /// Scrolls row [index] just into view when the panel scrolls internally.
+  /// The policy only ever scrolls in the direction travelled, so a row that is
+  /// already visible stays put.
+  void _reveal(int index, {required bool forward}) {
+    if (_rowKeys[index].currentContext case final row?) {
+      Scrollable.ensureVisible(
+        row,
+        alignmentPolicy: forward
+            ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd
+            : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
     }
   }
 
@@ -193,20 +217,30 @@ class _FossMenuPanelState extends State<_FossMenuPanel> {
       );
     }
 
-    return CustomSingleChildLayout(
-      delegate: AnchoredLayout(
-        anchor: widget.anchor,
-        side: widget.side,
-        align: widget.align,
-        sideOffset: widget.sideOffset,
-      ),
-      child: FadeTransition(
-        opacity: widget.animation,
-        child: ScaleTransition(
-          scale: widget.animation.drive(_openTween),
-          alignment: _growFrom(widget.side, Directionality.of(context)),
-          child: panel,
+    // The scale wraps the whole layer and pivots on the anchor's center, so
+    // the panel grows out of the trigger on whichever side the layout settles
+    // it, after a flip or a clamp included.
+    final pivot = widget.anchor.center;
+    return MatrixTransition(
+      animation: widget.animation,
+      alignment: Alignment.topLeft,
+      onTransform: (value) {
+        final scale = _openScale + (1 - _openScale) * value;
+        return Matrix4.diagonal3Values(scale, scale, 1)..setTranslationRaw(
+          pivot.dx * (1 - scale),
+          pivot.dy * (1 - scale),
+          0,
+        );
+      },
+      child: CustomSingleChildLayout(
+        delegate: AnchoredLayout(
+          anchor: widget.anchor,
+          side: widget.side,
+          align: widget.align,
+          sideOffset: widget.sideOffset,
+          padding: overlaySafeArea(context),
         ),
+        child: FadeTransition(opacity: widget.animation, child: panel),
       ),
     );
   }
@@ -225,6 +259,7 @@ class _FossMenuPanelState extends State<_FossMenuPanel> {
         _MenuItemKind.separator => _MenuSeparator(visuals: visuals),
         _MenuItemKind.label => _MenuLabel(item: item, visuals: visuals),
         _MenuItemKind.item => _MenuRow(
+          key: _rowKeys[index],
           item: item,
           visuals: visuals,
           highlighted: index == _highlight,
@@ -232,21 +267,6 @@ class _FossMenuPanelState extends State<_FossMenuPanel> {
           onTap: () => _select(index),
         ),
       };
-}
-
-/// Maps the open transition onto the scale the panel grows through.
-final Tween<double> _openTween = Tween<double>(begin: _openScale, end: 1);
-
-/// The corner the panel grows from on open: the edge nearest its anchor, so it
-/// appears to come out of the trigger rather than out of the air.
-Alignment _growFrom(AnchorSide side, TextDirection direction) {
-  final ltr = direction == TextDirection.ltr;
-  return switch (side) {
-    AnchorSide.bottom => ltr ? Alignment.topLeft : Alignment.topRight,
-    AnchorSide.top => ltr ? Alignment.bottomLeft : Alignment.bottomRight,
-    AnchorSide.left => Alignment.centerRight,
-    AnchorSide.right => Alignment.centerLeft,
-  };
 }
 
 /// An action row: an optional glyph, the label, and an optional shortcut, over
@@ -258,6 +278,7 @@ class _MenuRow extends StatelessWidget {
     required this.highlighted,
     required this.onEnter,
     required this.onTap,
+    super.key,
   });
 
   final FossMenuItem item;

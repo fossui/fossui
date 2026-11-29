@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:fossui/fossui.dart';
-import 'package:lucide_icons/lucide_icons.dart';
 
 void main() => runApp(const ExampleApp());
 
@@ -50,54 +49,48 @@ class _Home extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = context.fossTheme;
     return ColoredBox(
-      color: theme.colors.background,
-      // WidgetsApp sets no icon defaults, so every icon slot below would
-      // otherwise fall back to opaque black on both themes.
-      child: IconTheme(
-        data: IconThemeData(color: theme.colors.foreground, size: 20),
-        child: SafeArea(
-          child: Column(
-            children: [
-              _Header(isDark: isDark, onToggleTheme: onToggleTheme),
-              // A FossToaster ancestor is required for showFossToast to find a
-              // host.
-              const Expanded(
-                child: FossToaster(
-                  // FossTabs sizes a horizontal panel to its content, so the
-                  // scroll lives above the tabs rather than inside a panel.
-                  child: SingleChildScrollView(
-                    child: FossTabs(
-                      initialValue: 'controls',
-                      tabs: [
-                        FossTab(
-                          value: 'controls',
-                          label: 'Controls',
-                          content: _Controls(),
-                        ),
-                        FossTab(
-                          value: 'inputs',
-                          label: 'Inputs',
-                          content: _Inputs(),
-                        ),
-                        FossTab(
-                          value: 'feedback',
-                          label: 'Feedback',
-                          content: _Feedback(),
-                        ),
-                        FossTab(
-                          value: 'layout',
-                          label: 'Layout',
-                          content: _Layout(),
-                        ),
-                      ],
-                    ),
+      color: context.fossTheme.colors.background,
+      child: SafeArea(
+        child: Column(
+          children: [
+            _Header(isDark: isDark, onToggleTheme: onToggleTheme),
+            // A FossToaster ancestor is required for showFossToast to find a
+            // host.
+            const Expanded(
+              child: FossToaster(
+                // FossTabs sizes a horizontal panel to its content, so the
+                // scroll lives above the tabs rather than inside a panel.
+                child: SingleChildScrollView(
+                  child: FossTabs(
+                    initialValue: 'controls',
+                    tabs: [
+                      FossTab(
+                        value: 'controls',
+                        label: 'Controls',
+                        content: _Controls(),
+                      ),
+                      FossTab(
+                        value: 'inputs',
+                        label: 'Inputs',
+                        content: _Inputs(),
+                      ),
+                      FossTab(
+                        value: 'feedback',
+                        label: 'Feedback',
+                        content: _Feedback(),
+                      ),
+                      FossTab(
+                        value: 'layout',
+                        label: 'Layout',
+                        content: _Layout(),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -123,12 +116,11 @@ class _Header extends StatelessWidget {
         children: [
           Text('fossui', style: theme.typography.lg.semibold),
           const Spacer(),
-          FossButton.icon(
+          FossButton(
             variant: FossButtonVariant.ghost,
             size: FossButtonSize.sm,
             onPressed: onToggleTheme,
-            semanticLabel: isDark ? 'Switch to light' : 'Switch to dark',
-            icon: Icon(isDark ? LucideIcons.sun : LucideIcons.moon, size: 16),
+            child: Text(isDark ? 'Light' : 'Dark'),
           ),
         ],
       ),
@@ -200,6 +192,8 @@ class _ControlsState extends State<_Controls> {
   double _volume = 40;
   bool _bold = false;
   String? _align = 'left';
+  final Set<String> _topics = {'design'};
+  double _rating = 3.5;
 
   Future<void> _confirmDelete() => showFossDialog<void>(
     context: context,
@@ -248,7 +242,6 @@ class _ControlsState extends State<_Controls> {
               ),
               FossButton(
                 variant: FossButtonVariant.outline,
-                leading: const Icon(LucideIcons.download, size: 16),
                 onPressed: () {},
                 child: const Text('Outline'),
               ),
@@ -313,8 +306,6 @@ class _ControlsState extends State<_Controls> {
           label: 'Toggle',
           child: FossToggle(
             pressed: _bold,
-            leading: const Icon(LucideIcons.bold),
-            semanticLabel: 'Bold',
             onPressedChanged: (v) => setState(() => _bold = v),
             child: const Text('Bold'),
           ),
@@ -325,22 +316,36 @@ class _ControlsState extends State<_Controls> {
             value: _align,
             onChanged: (v) => setState(() => _align = v),
             children: const [
-              FossToggleGroupItem(
-                value: 'left',
-                leading: Icon(LucideIcons.alignLeft),
-                semanticLabel: 'Align left',
-              ),
-              FossToggleGroupItem(
-                value: 'center',
-                leading: Icon(LucideIcons.alignCenter),
-                semanticLabel: 'Align center',
-              ),
-              FossToggleGroupItem(
-                value: 'right',
-                leading: Icon(LucideIcons.alignRight),
-                semanticLabel: 'Align right',
-              ),
+              FossToggleGroupItem(value: 'left', child: Text('Left')),
+              FossToggleGroupItem(value: 'center', child: Text('Center')),
+              FossToggleGroupItem(value: 'right', child: Text('Right')),
             ],
+          ),
+        ),
+        _Section(
+          label: 'Chips',
+          child: Wrap(
+            spacing: spacing(2),
+            runSpacing: spacing(2),
+            children: [
+              for (final topic in const ['design', 'motion', 'type'])
+                FossChip(
+                  label: Text(topic),
+                  selected: _topics.contains(topic),
+                  onSelected: (on) => setState(
+                    () => on ? _topics.add(topic) : _topics.remove(topic),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        _Section(
+          label: 'Rating',
+          child: FossRating(
+            value: _rating,
+            precision: FossRatingPrecision.half,
+            semanticLabel: 'Rating',
+            onChanged: (v) => setState(() => _rating = v),
           ),
         ),
       ],
@@ -359,6 +364,7 @@ class _InputsState extends State<_Inputs> {
   String? _plan;
   num? _quantity = 1;
   DateTime? _date;
+  FossTimeOfDay? _time;
   String? _fruit;
   Set<String> _labels = {'design'};
 
@@ -385,7 +391,6 @@ class _InputsState extends State<_Inputs> {
             label: 'Email',
             hintText: 'you@example.com',
             helperText: 'We never share it.',
-            leading: Icon(LucideIcons.mail, size: 18),
           ),
         ),
         const _Section(
@@ -468,6 +473,13 @@ class _InputsState extends State<_Inputs> {
             onSelected: (d) => setState(() => _date = d),
           ),
         ),
+        _Section(
+          label: 'Time picker',
+          child: FossTimePicker(
+            value: _time,
+            onChanged: (t) => setState(() => _time = t),
+          ),
+        ),
         const _Section(label: 'One-time code', child: FossOtpField(length: 6)),
         const _Section(
           label: 'Validation',
@@ -525,6 +537,48 @@ class _PopoverDemoState extends State<_PopoverDemo> {
       child: FossButton(
         onPressed: _controller.toggle,
         child: const Text('Open popover'),
+      ),
+    );
+  }
+}
+
+/// A button that opens an action menu through a [FossMenuController].
+class _MenuDemo extends StatefulWidget {
+  const _MenuDemo();
+
+  @override
+  State<_MenuDemo> createState() => _MenuDemoState();
+}
+
+class _MenuDemoState extends State<_MenuDemo> {
+  final _controller = FossMenuController();
+
+  void _notify(String action) =>
+      showFossToast(context, FossToast(title: Text(action)));
+
+  @override
+  Widget build(BuildContext context) {
+    return FossMenu(
+      controller: _controller,
+      items: [
+        const FossMenuItem.label('File'),
+        FossMenuItem(
+          label: 'Rename',
+          shortcut: 'F2',
+          onSelected: () => _notify('Renamed'),
+        ),
+        FossMenuItem(label: 'Duplicate', onSelected: () => _notify('Copied')),
+        const FossMenuItem.separator(),
+        FossMenuItem(
+          label: 'Delete',
+          destructive: true,
+          onSelected: () => _notify('Deleted'),
+        ),
+      ],
+      child: FossButton(
+        variant: FossButtonVariant.outline,
+        onPressed: _controller.toggle,
+        child: const Text('Actions'),
       ),
     );
   }
@@ -617,12 +671,36 @@ class _Feedback extends StatelessWidget {
               SizedBox(width: spacing(4)),
               const FossTooltip(
                 message: 'More information',
-                child: Icon(LucideIcons.info, size: 20),
+                child: Text('Hover me'),
               ),
             ],
           ),
         ),
         const _Section(label: 'Popover', child: _PopoverDemo()),
+        const _Section(label: 'Menu', child: _MenuDemo()),
+        _Section(
+          label: 'Alert dialog',
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: FossButton(
+              variant: FossButtonVariant.outline,
+              onPressed: () => showFossAlertDialog<void>(
+                context: context,
+                builder: (context) => FossAlertDialog(
+                  title: const Text('Session expired'),
+                  description: const Text('Sign in again to continue.'),
+                  actions: [
+                    FossButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Sign in'),
+                    ),
+                  ],
+                ),
+              ),
+              child: const Text('Show alert'),
+            ),
+          ),
+        ),
         _Section(
           label: 'Card',
           child: FossCard(
@@ -648,6 +726,9 @@ class _Layout extends StatefulWidget {
 
 class _LayoutState extends State<_Layout> {
   DateTime? _day;
+  bool _alerts = true;
+  int _page = 1;
+  String _section = 'home';
 
   Future<void> _openDrawer() => showFossDrawer<void>(
     context: context,
@@ -701,6 +782,38 @@ class _LayoutState extends State<_Layout> {
                 title: Text('Is it themeable?'),
                 child: Text('Yes. Colors and type come from the theme.'),
               ),
+            ],
+          ),
+        ),
+        _Section(
+          label: 'List tile',
+          child: FossListTile(
+            title: const Text('Notifications'),
+            subtitle: const Text('Push and email'),
+            trailing: FossSwitch(
+              value: _alerts,
+              onChanged: (v) => setState(() => _alerts = v),
+            ),
+            onTap: () => setState(() => _alerts = !_alerts),
+          ),
+        ),
+        _Section(
+          label: 'Pagination',
+          child: FossPagination(
+            page: _page,
+            pageCount: 10,
+            onPageChanged: (p) => setState(() => _page = p),
+          ),
+        ),
+        _Section(
+          label: 'Bottom nav bar',
+          child: FossBottomNavBar<String>(
+            value: _section,
+            onChanged: (v) => setState(() => _section = v),
+            items: const [
+              FossBottomNavItem(value: 'home', label: 'Home'),
+              FossBottomNavItem(value: 'search', label: 'Search'),
+              FossBottomNavItem(value: 'profile', label: 'Profile'),
             ],
           ),
         ),

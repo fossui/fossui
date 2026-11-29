@@ -43,8 +43,9 @@ const double _ellipsisGlyph = 20;
 /// is an upper bound: when the width it is given cannot hold that many slots,
 /// the row uses the largest count that fits, so it does not overflow a phone.
 /// That figure ignores [page], so the row does not resize while the user pages.
-/// Seven slots is the floor, since a narrower row would have to drop the first
-/// or last page.
+/// Narrower than seven slots, the first and last pages and the ellipses give
+/// way to a plain run of neighbors around the current page, down to the
+/// previous control, the current page, and the next control.
 ///
 /// Because the row reads the width it is given, it cannot report an intrinsic
 /// size. Give it a width instead of placing it in a `Table` cell or an
@@ -135,7 +136,7 @@ class FossPagination extends StatelessWidget {
       label: label,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final siblings = _fittedSiblings(
+          final entries = _fittedEntries(
             constraints.maxWidth,
             gap: visuals.gap,
             slot: slot,
@@ -145,11 +146,7 @@ class FossPagination extends StatelessWidget {
             spacing: visuals.gap,
             children: [
               _step(visuals, target: page - 1, forward: false),
-              for (final entry in pageWindow(
-                page: page,
-                pageCount: pageCount,
-                siblingCount: siblings,
-              ))
+              for (final entry in entries)
                 if (entry case final n?)
                   _pageButton(n, visuals, numberStyle)
                 else
@@ -175,18 +172,36 @@ class FossPagination extends StatelessWidget {
     return width;
   }
 
-  /// The largest sibling count whose row fits [maxWidth], never above the
-  /// requested [siblingCount]. An unbounded width takes the request as-is.
-  int _fittedSiblings(
+  /// The page entries for the widest row that fits [maxWidth], with at most
+  /// [siblingCount] siblings. An unbounded width takes the request as-is.
+  List<int?> _fittedEntries(
     double maxWidth, {
     required double gap,
     required double slot,
   }) {
-    if (!maxWidth.isFinite) return siblingCount;
-    final fits = ((maxWidth + gap) / (slot + gap)).floor();
-    // Two slots go to the previous and next controls; the rest hold the
-    // 2 * siblingCount + 5 pages.
-    return ((fits - 7) ~/ 2).clamp(0, siblingCount);
+    if (!maxWidth.isFinite) {
+      return pageWindow(
+        page: page,
+        pageCount: pageCount,
+        siblingCount: siblingCount,
+      );
+    }
+    // Two slots go to the previous and next controls; the rest hold pages.
+    final pages = ((maxWidth + gap) / (slot + gap)).floor() - 2;
+    // The boundary pages and ellipses need five, so below that the row keeps
+    // a plain run around the current page.
+    if (pages < 5) {
+      return pageRun(
+        page: page,
+        pageCount: pageCount,
+        length: math.max(pages, 1),
+      );
+    }
+    return pageWindow(
+      page: page,
+      pageCount: pageCount,
+      siblingCount: ((pages - 5) ~/ 2).clamp(0, siblingCount),
+    );
   }
 
   void _go(int next) {

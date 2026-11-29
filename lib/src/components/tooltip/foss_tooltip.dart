@@ -60,7 +60,7 @@ enum FossTooltipSide {
 ///   message: 'Copy link',
 ///   child: FossButton(
 ///     onPressed: copy,
-///     child: const Icon(LucideIcons.copy),
+///     child: const Text('Copy'),
 ///   ),
 /// );
 /// ```
@@ -217,6 +217,7 @@ class _FossTooltipState extends State<FossTooltip>
           delegate: AnchoredLayout(
             anchor: anchor,
             side: _anchorSide(widget.side, Directionality.of(context)),
+            padding: overlaySafeArea(context),
           ),
           child: FadeTransition(
             opacity: _curve,

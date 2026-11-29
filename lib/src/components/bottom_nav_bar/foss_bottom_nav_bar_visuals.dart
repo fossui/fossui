@@ -3,6 +3,7 @@ part of 'foss_bottom_nav_bar.dart';
 // The glyph is the primary target on a phone, a step up from the 18 a tab strip
 // carries.
 const double _iconSize = 24;
+const double _ringWidth = 2;
 
 /// Builds the default appearance from the theme tokens, then lays a
 /// per-instance [override] over it field by field.
@@ -17,11 +18,14 @@ _NavVisuals _resolve(FossThemeData theme, FossBottomNavBarStyle? override) {
     iconSize: override?.iconSize ?? _iconSize,
     minHeight: override?.minHeight ?? _minCellHeight,
     showTopBorder: override?.showTopBorder ?? true,
+    ringColor: c.ring,
+    ringRadius: theme.radii.md,
   );
 }
 
 /// The fully resolved, non-null appearance. A [FossBottomNavBarStyle] override
 /// is laid over it by [_resolve], so the widget reads only non-null fields.
+/// The focus ring stays token-driven and is not overridable per instance.
 @immutable
 class _NavVisuals {
   const _NavVisuals({
@@ -33,6 +37,8 @@ class _NavVisuals {
     required this.iconSize,
     required this.minHeight,
     required this.showTopBorder,
+    required this.ringColor,
+    required this.ringRadius,
   });
 
   final Color backgroundColor;
@@ -43,4 +49,6 @@ class _NavVisuals {
   final double iconSize;
   final double minHeight;
   final bool showTopBorder;
+  final Color ringColor;
+  final double ringRadius;
 }

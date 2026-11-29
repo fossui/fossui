@@ -121,7 +121,7 @@ enum FossBadgeSize {
 /// FossBadge(
 ///   label: const Text('Active'),
 ///   variant: FossBadgeVariant.success,
-///   leading: const Icon(LucideIcons.check),
+///   leading: const Icon(checkIcon),
 /// );
 /// ```
 class FossBadge extends StatelessWidget {

@@ -1,5 +1,4 @@
-import 'dart:async';
-
+import 'package:flutter/scheduler.dart' show SchedulerPhase;
 import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -132,7 +131,8 @@ class FossMenuController {
 /// when there is no room, clamps inside the viewport, and scrolls internally
 /// when a long list still does not fit. Tapping a row runs its
 /// [FossMenuItem.onSelected] and closes the panel; a row without one does
-/// nothing and stays open. `ArrowUp` and `ArrowDown` move the highlight and
+/// nothing and stays open. `Enter` or `Space` on the focused trigger opens the
+/// panel. `ArrowUp` and `ArrowDown` move the highlight, keep it in view, and
 /// wrap, `Enter` and `Space` select, and `Escape` or a tap outside closes and
 /// returns focus to the trigger.
 ///
@@ -237,7 +237,7 @@ class _FossMenuState extends State<FossMenu>
     WidgetsBinding.instance.addObserver(this);
     widget.controller?._state = this;
     // Duration is set from the motion token on every forward and reverse.
-    _animation = AnimationController(vsync: this);
+    _animation = AnimationController(vsync: this)..addStatusListener(_onStatus);
     _curve = CurvedAnimation(parent: _animation, curve: Curves.easeOut);
   }
 
@@ -270,6 +270,16 @@ class _FossMenuState extends State<FossMenu>
     return true;
   }
 
+  // A rotation, a resize, or a keyboard inset moves the trigger. Rebuild once
+  // the frame has laid it out, so the panel anchors to its new bounds.
+  @override
+  void didChangeMetrics() {
+    if (!_open) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _open) setState(() {});
+    });
+  }
+
   bool get _reduceMotion =>
       MediaQuery.maybeOf(context)?.disableAnimations ?? false;
 
@@ -292,20 +302,15 @@ class _FossMenuState extends State<FossMenu>
     widget.onOpenChange?.call(false);
     // Only pull focus back when it still sits in the panel, so a programmatic
     // close never steals focus the user moved elsewhere.
-    if (_panelScope.hasFocus) _triggerFocus.requestFocus();
-    if (_reduceMotion) {
-      _animation.value = 0;
-      _portal.hide();
-      return;
-    }
-    _animation.duration = _duration;
-    unawaited(
-      _animation.reverse().whenComplete(() {
-        if (mounted && _animation.status == AnimationStatus.dismissed) {
-          _portal.hide();
-        }
-      }),
-    );
+    if (_panelScope.hasFocus) _focusTarget.requestFocus();
+    _animation.duration = _reduceMotion ? Duration.zero : _duration;
+    _animation.reverse();
+  }
+
+  // The panel unmounts once the close transition runs out, but not when a
+  // reopen caught it on the way out.
+  void _onStatus(AnimationStatus status) {
+    if (status.isDismissed && !_open) _portal.hide();
   }
 
   /// Runs a selected row's action, then closes. A row without an action leaves
@@ -327,16 +332,56 @@ class _FossMenuState extends State<FossMenu>
       scrollable != null;
       scrollable = Scrollable.maybeOf(scrollable.context)
     ) {
-      scrollable.position.addListener(_close);
+      scrollable.position.addListener(_onScroll);
       _scrollPositions.add(scrollable.position);
     }
   }
 
   void _detachScrollDismiss() {
     for (final position in _scrollPositions) {
-      position.removeListener(_close);
+      position.removeListener(_onScroll);
     }
     _scrollPositions.clear();
+  }
+
+  // A scroll can land mid-frame, a jump from a build or a correction during
+  // layout, where nothing may rebuild. Close after that frame instead.
+  void _onScroll() {
+    final binding = WidgetsBinding.instance;
+    if (binding.schedulerPhase != SchedulerPhase.persistentCallbacks) {
+      _close();
+      return;
+    }
+    binding.addPostFrameCallback((_) {
+      if (mounted) _close();
+    });
+  }
+
+  /// The node that holds the trigger's one Tab stop: the first focusable
+  /// node inside [FossMenu.child], or the wrapper when there is none.
+  FocusNode get _focusTarget =>
+      _triggerFocus.traversalDescendants.firstOrNull ?? _triggerFocus;
+
+  // The wrapper is a Tab stop only for a trigger with no focusable node of its
+  // own, so a button trigger is reached in one press, not two. Children attach
+  // their nodes during the build, so this runs once the frame is done.
+  void _syncTriggerFocus() {
+    if (!mounted) return;
+    _triggerFocus.canRequestFocus = _triggerFocus.traversalDescendants.isEmpty;
+  }
+
+  // Enter and Space open a trigger that takes no input of its own. Only while
+  // the trigger node itself holds focus: a focusable child, a button for
+  // instance, takes the key first and toggles through the controller.
+  KeyEventResult _onTriggerKey(FocusNode node, KeyEvent event) {
+    final key = event.logicalKey;
+    if (event is! KeyDownEvent ||
+        !node.hasPrimaryFocus ||
+        (key != LogicalKeyboardKey.enter && key != LogicalKeyboardKey.space)) {
+      return KeyEventResult.ignored;
+    }
+    _open ? _close() : _openPanel();
+    return KeyEventResult.handled;
   }
 
   Rect? _anchorRect(BuildContext overlayContext) {
@@ -396,8 +441,10 @@ class _FossMenuState extends State<FossMenu>
 
   @override
   Widget build(BuildContext context) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncTriggerFocus());
     final trigger = Focus(
       focusNode: _triggerFocus,
+      onKeyEvent: _onTriggerKey,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _openPanel,

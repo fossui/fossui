@@ -19,7 +19,7 @@ part 'foss_bottom_nav_bar_visuals.dart';
 /// const FossBottomNavItem(
 ///   value: 'home',
 ///   label: 'Home',
-///   icon: Icon(Icons.home_outlined),
+///   icon: Icon(homeIcon),
 /// );
 /// ```
 @immutable
@@ -70,7 +70,7 @@ class FossBottomNavItem<T> {
 /// See the
 /// [bottom nav bar documentation ↗](https://fossui.org/docs/components/bottom-nav-bar)
 /// or try it live in the
-/// [playground ↗](https://play.fossui.org/components/#/?path=components/bottomnavbar/fossbottomnavbar/playground).
+/// [playground ↗](https://play.fossui.org/components/#/?path=components/bottom_nav_bar/fossbottomnavbar/playground).
 /// {@endtemplate}
 ///
 /// A strip of top-level destinations for the bottom of a phone screen: three to
@@ -99,8 +99,8 @@ class FossBottomNavItem<T> {
 ///   value: section,
 ///   onChanged: (v) => setState(() => section = v),
 ///   items: const [
-///     FossBottomNavItem(value: 'home', label: 'Home', icon: Icon(Icons.home)),
-///     FossBottomNavItem(value: 'you', label: 'You', icon: Icon(Icons.person)),
+///     FossBottomNavItem(value: 'home', label: 'Home', icon: Icon(homeIcon)),
+///     FossBottomNavItem(value: 'you', label: 'You', icon: Icon(userIcon)),
 ///   ],
 /// );
 /// ```

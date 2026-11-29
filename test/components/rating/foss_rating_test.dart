@@ -51,6 +51,7 @@ final Finder _node = find
 
 class _Host extends StatefulWidget {
   const _Host({
+    super.key,
     this.onChanged,
     this.initial = 3,
     this.precision = FossRatingPrecision.full,
@@ -259,6 +260,43 @@ void main() {
       expect(changed, 5);
     });
 
+    testWidgets('a press alone does not commit until release', (tester) async {
+      final changes = <double>[];
+      await tester.pumpWidget(_Host(onChanged: changes.add));
+
+      final gesture = await tester.startGesture(_at(tester, 4));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(changes, isEmpty);
+
+      await gesture.up();
+      expect(changes, [5]);
+    });
+
+    testWidgets('a vertical scroll that starts on the row leaves the value', (
+      tester,
+    ) async {
+      final changes = <double>[];
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        host(
+          ListView(
+            controller: controller,
+            children: [
+              FossRating(value: 1, onChanged: changes.add),
+              const SizedBox(height: 2000),
+            ],
+          ),
+        ),
+      );
+
+      await tester.dragFrom(_at(tester, 4), const Offset(0, -300));
+      await tester.pumpAndSettle();
+
+      expect(controller.offset, greaterThan(0));
+      expect(changes, isEmpty);
+    });
+
     testWidgets('RTL reads the pressed position from the end', (tester) async {
       double? changed;
       await tester.pumpWidget(
@@ -305,6 +343,57 @@ void main() {
       await tester.pump();
 
       expect(changes, [3.5]);
+    });
+
+    testWidgets('a decrement below the first step never raises the value', (
+      tester,
+    ) async {
+      final changes = <double>[];
+      await tester.pumpWidget(_Host(initial: 0, onChanged: changes.add));
+      await focus(tester);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+
+      expect(changes, isEmpty);
+    });
+
+    testWidgets('a decrement at the first step is a no-op', (tester) async {
+      final changes = <double>[];
+      await tester.pumpWidget(_Host(initial: 1, onChanged: changes.add));
+      await focus(tester);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+
+      expect(changes, isEmpty);
+    });
+
+    testWidgets('a fractional value steps to the adjacent boundary', (
+      tester,
+    ) async {
+      for (final (precision, key, expected) in [
+        (FossRatingPrecision.full, LogicalKeyboardKey.arrowUp, 3.0),
+        (FossRatingPrecision.full, LogicalKeyboardKey.arrowDown, 2.0),
+        (FossRatingPrecision.half, LogicalKeyboardKey.arrowUp, 2.5),
+        (FossRatingPrecision.half, LogicalKeyboardKey.arrowDown, 2.0),
+      ]) {
+        final changes = <double>[];
+        await tester.pumpWidget(
+          _Host(
+            key: UniqueKey(),
+            initial: 2.3,
+            precision: precision,
+            onChanged: changes.add,
+          ),
+        );
+        await focus(tester);
+
+        await tester.sendKeyEvent(key);
+        await tester.pump();
+
+        expect(changes, [expected], reason: '$precision $key');
+      }
     });
 
     testWidgets('Home and End reach both ends', (tester) async {
@@ -440,6 +529,38 @@ void main() {
       expect(_fills(tester), [1, 1, 0.5]);
     });
 
+    testWidgets('custom icon slots take the mark color and box', (
+      tester,
+    ) async {
+      final empty = <IconThemeData>[];
+      final filled = <IconThemeData>[];
+      await tester.pumpWidget(
+        host(
+          FossRating(
+            value: 2,
+            emptyIcon: Builder(
+              builder: (context) {
+                empty.add(IconTheme.of(context));
+                return const SizedBox();
+              },
+            ),
+            filledIcon: Builder(
+              builder: (context) {
+                filled.add(IconTheme.of(context));
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+
+      expect(empty.last.size, 20);
+      expect(filled.last.size, 20);
+      expect(empty.last.color, isNotNull);
+      expect(filled.last.color, isNotNull);
+      expect(filled.last.color, isNot(empty.last.color));
+    });
+
     testWidgets('dark resolves from the roles', (tester) async {
       await tester.pumpWidget(
         host(
@@ -519,6 +640,40 @@ void main() {
       await tester.pump();
 
       expect(changes, [4, 3]);
+      handle.dispose();
+    });
+
+    testWidgets('announces the values the keys would emit', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(const _Host(initial: 2.3, onChanged: _noop));
+
+      final data = tester.getSemantics(_node).getSemanticsData();
+      expect(data.increasedValue, '3 of 5');
+      expect(data.decreasedValue, '2 of 5');
+      handle.dispose();
+    });
+
+    testWidgets('drops the decrease action below the first step', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(const _Host(initial: 0.4, onChanged: _noop));
+
+      final data = tester.getSemantics(_node).getSemanticsData();
+      expect(data.hasAction(SemanticsAction.decrease), isFalse);
+      expect(data.decreasedValue, isEmpty);
+      expect(data.increasedValue, '1 of 5');
+      handle.dispose();
+    });
+
+    testWidgets('announces keyboard focus', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(const _Host(onChanged: _noop));
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pumpAndSettle();
+
+      final data = tester.getSemantics(_node).getSemanticsData();
+      expect(data.flagsCollection.isFocused.toBoolOrNull(), isTrue);
       handle.dispose();
     });
 

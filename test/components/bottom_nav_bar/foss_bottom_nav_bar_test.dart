@@ -251,6 +251,38 @@ void main() {
       expect(_bar(tester).height, 56);
     });
 
+    testWidgets('content centres vertically in a taller minHeight', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          FossBottomNavBar<String>(
+            value: 'home',
+            style: const FossBottomNavBarStyle(minHeight: 120),
+            items: const [
+              FossBottomNavItem(
+                value: 'home',
+                label: 'Home',
+                icon: Icon(Icons.home),
+              ),
+              FossBottomNavItem(value: 'text', label: 'Text'),
+            ],
+          ),
+          height: 300,
+        ),
+      );
+      final bar = tester.getRect(find.byType(FossBottomNavBar<String>));
+      expect(bar.height, 120);
+
+      final glyph = tester.getRect(find.byIcon(Icons.home));
+      final label = tester.getRect(find.text('Home'));
+      expect(glyph.top - bar.top, moreOrLessEquals(bar.bottom - label.bottom));
+
+      // A label-only cell centres its lone line too.
+      final lone = tester.getRect(find.text('Text'));
+      expect(lone.center.dy, moreOrLessEquals(bar.center.dy));
+    });
+
     testWidgets('a long label ellipsizes instead of wrapping', (tester) async {
       await tester.pumpWidget(
         host(
@@ -506,6 +538,47 @@ void main() {
       await tester.pump();
 
       expect(picked.last, 'home');
+    });
+
+    testWidgets('a focus ring shows under keyboard focus, not a tap', (
+      tester,
+    ) async {
+      final ring = find.descendant(
+        of: find.byType(FossBottomNavBar<String>),
+        matching: find.byWidgetPredicate(
+          (w) => w is CustomPaint && w.foregroundPainter != null,
+        ),
+      );
+      await tester.pumpWidget(
+        host(
+          FossBottomNavBar<String>(
+            items: _items,
+            value: 'home',
+            onChanged: (_) {},
+          ),
+        ),
+      );
+      expect(ring, findsNothing);
+
+      await tester.tap(find.text('Search'));
+      await tester.pump();
+      expect(ring, findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(ring, findsOneWidget);
+      expect(
+        find.descendant(of: find.bySemanticsLabel('You'), matching: ring),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSize(ring),
+        tester.getSize(find.bySemanticsLabel('You')),
+      );
+
+      await tester.tap(find.text('Home'));
+      await tester.pump();
+      expect(ring, findsNothing);
     });
 
     testWidgets('Home and End reach both ends', (tester) async {

@@ -207,6 +207,179 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a scroll during a build closes the panel after the frame', (
+      tester,
+    ) async {
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      final jump = ValueNotifier<bool>(false);
+      addTearDown(jump.dispose);
+
+      await tester.pumpWidget(
+        host(
+          SizedBox(
+            height: 400,
+            child: Column(
+              children: [
+                // Moves the page from inside a build, which is where a
+                // listener must not rebuild anything.
+                ValueListenableBuilder<bool>(
+                  valueListenable: jump,
+                  builder: (_, value, _) {
+                    if (value) controller.jumpTo(80);
+                    return const SizedBox.shrink();
+                  },
+                ),
+                Expanded(
+                  child: ListView(
+                    controller: controller,
+                    children: [
+                      FossMenu(items: items, child: menuTrigger),
+                      const SizedBox(height: 2000),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      jump.value = true;
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('New file'), findsNothing);
+    });
+
+    testWidgets('a resize moves the open panel with its trigger', (
+      tester,
+    ) async {
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        host(
+          FossMenu(items: items, child: menuTrigger),
+          alignment: Alignment.center,
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      // A rotation: the centered trigger lands somewhere else.
+      tester.view.physicalSize =
+          const Size(600, 800) * tester.view.devicePixelRatio;
+      await tester.pumpAndSettle();
+
+      final trigger = tester.getRect(find.text('Open'));
+      final panel = tester.getRect(find.byType(OverlayInnerRing));
+      expect(panel.left, moreOrLessEquals(trigger.left));
+      expect(panel.top, moreOrLessEquals(trigger.bottom + kAnchorSideOffset));
+    });
+
+    testWidgets('a flipped panel grows from the edge nearest the trigger', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          FossMenu(items: items, child: menuTrigger),
+          alignment: Alignment.bottomLeft,
+        ),
+      );
+      final trigger = tester.getRect(find.text('Open'));
+
+      await tester.tap(find.text('Open'));
+      await tester.pump();
+      final opening = tester.getRect(find.byType(OverlayInnerRing));
+      await tester.pumpAndSettle();
+      final open = tester.getRect(find.byType(OverlayInnerRing));
+
+      // Still scaled down on the first frame, yet the edge that faces the
+      // trigger already sits where it settles.
+      expect(opening.height, lessThan(open.height));
+      expect(open.bottom, lessThanOrEqualTo(trigger.top));
+      expect(opening.bottom, moreOrLessEquals(open.bottom, epsilon: 0.5));
+    });
+
+    testWidgets('the panel keeps out of the status bar', (tester) async {
+      // The trigger sits inside a safe area, which hides the padding from it;
+      // the panel still has to clear the status bar of the full-screen overlay.
+      const padding = EdgeInsets.only(top: 44);
+      await tester.pumpWidget(
+        FossTheme(
+          data: FossThemeData.light,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: MediaQuery(
+              data: const MediaQueryData(
+                size: Size(800, 600),
+                padding: padding,
+              ),
+              child: Overlay(
+                initialEntries: [
+                  OverlayEntry(
+                    builder: (_) => SafeArea(
+                      child: Align(
+                        alignment: Alignment.topLeft,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: FossMenu(
+                            items: items,
+                            side: FossMenuSide.top,
+                            child: menuTrigger,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      final trigger = tester.getRect(find.text('Open'));
+      final panel = tester.getRect(find.byType(OverlayInnerRing));
+      // Above, the panel would fit the margin but land under the status bar.
+      expect(
+        trigger.top - kAnchorSideOffset - kAnchorViewportMargin,
+        greaterThan(panel.height),
+      );
+      expect(panel.top, greaterThanOrEqualTo(padding.top));
+      expect(panel.top, moreOrLessEquals(trigger.bottom + kAnchorSideOffset));
+    });
+
+    testWidgets('a panel too tall for either side never covers the trigger', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          FossMenu(
+            items: [
+              for (var i = 0; i < 40; i++)
+                FossMenuItem(label: 'Row $i', onSelected: () {}),
+            ],
+            child: menuTrigger,
+          ),
+          alignment: Alignment.center,
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      final trigger = tester.getRect(find.text('Open'));
+      final panel = tester.getRect(find.byType(OverlayInnerRing));
+      expect(panel.overlaps(trigger), isFalse);
+      expect(panel.top, moreOrLessEquals(trigger.bottom + kAnchorSideOffset));
+      expect(panel.bottom, lessThanOrEqualTo(600 - kAnchorViewportMargin));
+    });
+
     testWidgets('a shorter list drops a highlight past its end', (
       tester,
     ) async {

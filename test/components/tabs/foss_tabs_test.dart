@@ -693,4 +693,98 @@ void main() {
       expect(size, 18);
     });
   });
+
+  group('FossTabs horizontal panel sizing', () {
+    FossTabs<String> listTabs() => FossTabs<String>(
+      initialValue: 'list',
+      tabs: [
+        FossTab(
+          value: 'list',
+          label: 'List',
+          content: ListView(
+            children: [
+              for (var i = 0; i < 40; i++)
+                SizedBox(height: 40, child: Text('Row $i')),
+            ],
+          ),
+        ),
+        const FossTab(value: 'two', label: 'Two', content: Text('P2')),
+      ],
+    );
+
+    testWidgets('a scrollable panel fits a bounded box and scrolls', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(SizedBox(width: 300, height: 300, child: listTabs())),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final tabsBox = tester.getRect(find.byType(FossTabs<String>));
+      final listBox = tester.getRect(find.byType(ListView));
+      expect(listBox.bottom, tabsBox.bottom);
+      expect(find.text('Row 39'), findsNothing);
+
+      await tester.drag(find.byType(ListView), const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      expect(find.text('Row 39'), findsOneWidget);
+    });
+
+    testWidgets('a short panel stays content-sized in a bounded box', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          const SizedBox(
+            height: 300,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: FossTabs<String>(tabs: _tabs, initialValue: 'one'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final tabsBox = tester.getRect(find.byType(FossTabs<String>));
+      final panelBox = tester.getRect(find.text('PanelOne'));
+      expect(tabsBox.bottom, panelBox.bottom);
+      expect(tabsBox.height, lessThan(300));
+    });
+
+    testWidgets('under an unbounded scroll view the panel sizes to content', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        host(
+          const SingleChildScrollView(
+            child: FossTabs<String>(
+              initialValue: 'tall',
+              tabs: [
+                FossTab(
+                  value: 'tall',
+                  label: 'Tall',
+                  content: SizedBox(
+                    key: Key('tall'),
+                    height: 900,
+                    child: Text('Tall'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      final panel = tester.getSize(find.byKey(const Key('tall')));
+      expect(panel.height, 900);
+      expect(
+        tester.getSize(find.byType(FossTabs<String>)).height,
+        greaterThan(900),
+      );
+    });
+  });
 }
