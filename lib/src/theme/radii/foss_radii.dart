@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+// ThemeExtension has no home outside material.dart on the supported SDKs.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' show ThemeExtension;
 import 'package:fossui/src/theme/lerp_encoders.dart';
 import 'package:theme_tailor_annotation/theme_tailor_annotation.dart';

@@ -1,3 +1,5 @@
+// ThemeExtension has no home outside material.dart on the supported SDKs.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' show ThemeExtension;
 import 'package:flutter/widgets.dart';
 import 'package:fossui/src/theme/lerp_encoders.dart';
